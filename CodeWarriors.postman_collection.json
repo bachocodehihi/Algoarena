@@ -1,0 +1,581 @@
+{
+	"info": {
+		"_postman_id": "a1b2c3d4-code-warriors-api",
+		"name": "CodeWarriors API",
+		"description": "Import vào Postman (File → Import).\n\n**Auth:** Backend đọc JWT từ cookie `token`. Sau khi chạy **Login**, script tự lưu token vào biến collection `token`. Các request cần đăng nhập đã gắn header `Cookie: token={{token}}`.\n\n**Biến:** chỉnh `baseUrl` nếu backend không chạy ở `http://localhost:8080`. Thay `problemId`, `contestId`, `discussionId`, `matchId`, `roomId` (param URL) khi test.",
+		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+	},
+	"variable": [
+		{ "key": "baseUrl", "value": "http://localhost:8080" },
+		{ "key": "token", "value": "" },
+		{ "key": "problemId", "value": "REPLACE_WITH_OBJECT_ID" },
+		{ "key": "contestId", "value": "REPLACE_WITH_OBJECT_ID" },
+		{ "key": "discussionId", "value": "REPLACE_WITH_OBJECT_ID" },
+		{ "key": "matchId", "value": "REPLACE_WITH_OBJECT_ID" },
+		{ "key": "roomIdParam", "value": "12345" },
+		{ "key": "resetToken", "value": "REPLACE_WITH_TOKEN_FROM_EMAIL" },
+		{ "key": "commentId", "value": "REPLACE_WITH_COMMENT_OBJECT_ID" },
+		{ "key": "roomMongoId", "value": "REPLACE_ROOM_MONGO_OBJECT_ID" }
+	],
+	"item": [
+		{
+			"name": "User",
+			"item": [
+				{
+					"name": "GET / (seed test - dev)",
+					"request": { "method": "GET", "header": [], "url": "{{baseUrl}}/api/v1/user/" }
+				},
+				{
+					"name": "Register",
+					"request": {
+						"method": "POST",
+						"header": [{ "key": "Content-Type", "value": "application/json" }],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"username\": \"testuser\",\n  \"email\": \"test@example.com\",\n  \"password\": \"abc123\",\n  \"repeatPassword\": \"abc123\"\n}"
+						},
+						"url": "{{baseUrl}}/api/v1/user/register"
+					}
+				},
+				{
+					"name": "Login",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"const all = pm.response.headers.all();",
+									"const cookies = all.filter(h => h.key && h.key.toLowerCase() === 'set-cookie').map(h => h.value).join(';');",
+									"const m = cookies.match(/token=([^;]+)/);",
+									"if (m) pm.collectionVariables.set('token', decodeURIComponent(m[1].trim()));",
+									"else console.warn('No token in Set-Cookie; copy JWT manually to collection variable token');"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [{ "key": "Content-Type", "value": "application/json" }],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"email\": \"test@example.com\",\n  \"password\": \"abc123\"\n}"
+						},
+						"url": "{{baseUrl}}/api/v1/user/login"
+					}
+				},
+				{
+					"name": "Change password",
+					"request": {
+						"method": "POST",
+						"header": [
+							{ "key": "Content-Type", "value": "application/json" },
+							{ "key": "Cookie", "value": "token={{token}}" }
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"oldPassword\": \"abc123\",\n  \"newPassword\": \"abc456\",\n  \"confirmPassword\": \"abc456\"\n}"
+						},
+						"url": "{{baseUrl}}/api/v1/user/changePassword"
+					}
+				},
+				{
+					"name": "Forgot password",
+					"request": {
+						"method": "POST",
+						"header": [{ "key": "Content-Type", "value": "application/json" }],
+						"body": { "mode": "raw", "raw": "{\n  \"email\": \"test@example.com\"\n}" },
+						"url": "{{baseUrl}}/api/v1/user/forgotPassword"
+					}
+				},
+				{
+					"name": "Reset password",
+					"request": {
+						"method": "POST",
+						"header": [{ "key": "Content-Type", "value": "application/json" }],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"newPassword\": \"abc123\",\n  \"confirmPassword\": \"abc123\"\n}"
+						},
+						"url": "{{baseUrl}}/api/v1/user/resetPassword/{{resetToken}}"
+					}
+				},
+				{
+					"name": "Validate reset token",
+					"request": { "method": "GET", "header": [], "url": "{{baseUrl}}/api/v1/user/validateResetToken/{{resetToken}}" }
+				},
+				{
+					"name": "Update profile",
+					"request": {
+						"method": "PATCH",
+						"header": [
+							{ "key": "Content-Type", "value": "application/json" },
+							{ "key": "Cookie", "value": "token={{token}}" }
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"gender\": \"male\",\n  \"location\": \"Hanoi\",\n  \"birthday\": \"2000-01-01T00:00:00.000Z\",\n  \"summary\": \"Hello\"\n}"
+						},
+						"url": "{{baseUrl}}/api/v1/user/updateProfile"
+					}
+				},
+				{
+					"name": "Get user info",
+					"request": {
+						"method": "GET",
+						"header": [{ "key": "Cookie", "value": "token={{token}}" }],
+						"url": "{{baseUrl}}/api/v1/user/info"
+					}
+				},
+				{
+					"name": "Logout",
+					"request": {
+						"method": "POST",
+						"header": [{ "key": "Cookie", "value": "token={{token}}" }],
+						"url": "{{baseUrl}}/api/v1/user/logout"
+					}
+				},
+				{
+					"name": "Top users",
+					"request": { "method": "GET", "header": [], "url": "{{baseUrl}}/api/v1/user/topUser" }
+				},
+				{
+					"name": "My rank",
+					"request": {
+						"method": "GET",
+						"header": [{ "key": "Cookie", "value": "token={{token}}" }],
+						"url": "{{baseUrl}}/api/v1/user/rank"
+					}
+				},
+				{
+					"name": "Get all users (dashboard)",
+					"request": { "method": "GET", "header": [], "url": "{{baseUrl}}/api/v1/user/getAllUsers?page=1&limit=10" }
+				},
+				{
+					"name": "Count users by rank",
+					"request": { "method": "GET", "header": [], "url": "{{baseUrl}}/api/v1/user/getUserforRank" }
+				},
+				{
+					"name": "Chatbot",
+					"request": {
+						"method": "POST",
+						"header": [{ "key": "Content-Type", "value": "application/json" }],
+						"body": { "mode": "raw", "raw": "{\n  \"text\": \"Explain quicksort\"\n}" },
+						"url": "{{baseUrl}}/api/v1/user/chatbot"
+					}
+				},
+				{
+					"name": "Update avatar image",
+					"request": {
+						"method": "POST",
+						"header": [
+							{ "key": "Content-Type", "value": "application/json" },
+							{ "key": "Cookie", "value": "token={{token}}" }
+						],
+						"body": { "mode": "raw", "raw": "{\n  \"image\": \"https://example.com/avatar.png\"\n}" },
+						"url": "{{baseUrl}}/api/v1/user/update-image"
+					}
+				}
+			]
+		},
+		{
+			"name": "Problems",
+			"item": [
+				{
+					"name": "Create problem (admin)",
+					"request": {
+						"method": "POST",
+						"header": [
+							{ "key": "Content-Type", "value": "application/json" },
+							{ "key": "Cookie", "value": "token={{token}}" }
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"title\": \"Two Sum\",\n  \"description\": \"Find two numbers...\",\n  \"difficulty\": [\"Bronze\"],\n  \"algorithmTypes\": [\"Two Pointers\"],\n  \"testCases\": [\n    { \"input\": \"1 2\\n3\", \"expectedOutput\": \"6\" }\n  ],\n  \"timeout\": 5000,\n  \"startDate\": \"2026-04-17T00:00:00.000Z\",\n  \"source_code\": \"\"\n}"
+						},
+						"url": "{{baseUrl}}/api/v1/problems/createProblems"
+					}
+				},
+				{
+					"name": "View all problems",
+					"request": { "method": "GET", "header": [], "url": "{{baseUrl}}/api/v1/problems/viewAllProblems?page=1&limit=10" }
+				},
+				{
+					"name": "View one problem",
+					"request": { "method": "GET", "header": [], "url": "{{baseUrl}}/api/v1/problems/viewOneProblems/{{problemId}}" }
+				},
+				{
+					"name": "Update problem (admin)",
+					"request": {
+						"method": "PATCH",
+						"header": [
+							{ "key": "Content-Type", "value": "application/json" },
+							{ "key": "Cookie", "value": "token={{token}}" }
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"title\": \"Two Sum (updated)\",\n  \"timeout\": 10000,\n  \"testCases\": [\n    { \"input\": \"1\", \"expectedOutput\": \"1\" }\n  ]\n}"
+						},
+						"url": "{{baseUrl}}/api/v1/problems/updateProblems/{{problemId}}"
+					}
+				},
+				{
+					"name": "Delete problem (admin)",
+					"request": {
+						"method": "DELETE",
+						"header": [{ "key": "Cookie", "value": "token={{token}}" }],
+						"url": "{{baseUrl}}/api/v1/problems/deleteProblems/{{problemId}}"
+					}
+				},
+				{
+					"name": "Get problem summary",
+					"request": { "method": "GET", "header": [], "url": "{{baseUrl}}/api/v1/problems/{{problemId}}" }
+				}
+			]
+		},
+		{
+			"name": "Submission",
+			"item": [
+				{
+					"name": "Evaluate / submit (auth)",
+					"request": {
+						"method": "POST",
+						"header": [
+							{ "key": "Content-Type", "value": "application/json" },
+							{ "key": "Cookie", "value": "token={{token}}" }
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"languageId\": 71,\n  \"sourceCode\": \"print('hello')\",\n  \"problemId\": \"{{problemId}}\"\n}"
+						},
+						"url": "{{baseUrl}}/api/v1/submission/"
+					}
+				},
+				{
+					"name": "Run code (no auth)",
+					"request": {
+						"method": "POST",
+						"header": [{ "key": "Content-Type", "value": "application/json" }],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"languageId\": 71,\n  \"sourceCode\": \"print('hello')\",\n  \"problemId\": \"{{problemId}}\"\n}"
+						},
+						"url": "{{baseUrl}}/api/v1/submission/run"
+					}
+				},
+				{
+					"name": "Submit room battle",
+					"request": {
+						"method": "POST",
+						"header": [
+							{ "key": "Content-Type", "value": "application/json" },
+							{ "key": "Cookie", "value": "token={{token}}" }
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"sourceCode\": \"print('hello')\",\n  \"languageId\": 71,\n  \"roomId\": \"{{roomIdParam}}\"\n}"
+						},
+						"url": "{{baseUrl}}/api/v1/submission/submitRoom"
+					}
+				},
+				{
+					"name": "History by problem",
+					"request": {
+						"method": "GET",
+						"header": [{ "key": "Cookie", "value": "token={{token}}" }],
+						"url": "{{baseUrl}}/api/v1/submission/history/{{problemId}}"
+					}
+				},
+				{
+					"name": "Top 3 leaderboard",
+					"request": { "method": "GET", "header": [], "url": "{{baseUrl}}/api/v1/submission/top3/{{problemId}}" }
+				},
+				{
+					"name": "Match result by roomId",
+					"request": { "method": "GET", "header": [], "url": "{{baseUrl}}/api/v1/submission/matchResult/{{roomIdParam}}" }
+				}
+			]
+		},
+		{
+			"name": "Leaderboard",
+			"item": [
+				{
+					"name": "Get leaderboard",
+					"request": { "method": "GET", "header": [], "url": "{{baseUrl}}/api/v1/leaderboard/{{problemId}}" }
+				}
+			]
+		},
+		{
+			"name": "Contest",
+			"item": [
+				{
+					"name": "Create contest",
+					"request": {
+						"method": "POST",
+						"header": [
+							{ "key": "Content-Type", "value": "application/json" },
+							{ "key": "Cookie", "value": "token={{token}}" }
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"title\": \"Weekly\",\n  \"description\": \"Contest\",\n  \"difficulty\": [\"Bronze\"],\n  \"testCases\": [{ \"input\": \"1\", \"expectedOutput\": \"1\" }],\n  \"startDate\": \"2026-04-17T00:00:00.000Z\",\n  \"endDate\": \"2026-04-20T00:00:00.000Z\",\n  \"source_code\": \"\"\n}"
+						},
+						"url": "{{baseUrl}}/api/v1/contest/createContest"
+					}
+				},
+				{
+					"name": "View all contests",
+					"request": { "method": "GET", "header": [], "url": "{{baseUrl}}/api/v1/contest/viewAllContest" }
+				},
+				{
+					"name": "Featured contests",
+					"request": { "method": "GET", "header": [], "url": "{{baseUrl}}/api/v1/contest/FeaturedContest" }
+				},
+				{
+					"name": "Update contest",
+					"request": {
+						"method": "PATCH",
+						"header": [{ "key": "Content-Type", "value": "application/json" }],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"title\": \"Weekly (updated)\",\n  \"description\": \"...\",\n  \"difficulty\": [],\n  \"startDate\": \"2026-04-17T00:00:00.000Z\",\n  \"endDate\": \"2026-04-21T00:00:00.000Z\",\n  \"source_code\": \"\",\n  \"testCases\": []\n}"
+						},
+						"url": "{{baseUrl}}/api/v1/contest/updateContest/{{contestId}}"
+					}
+				},
+				{
+					"name": "Delete contest",
+					"request": { "method": "DELETE", "header": [], "url": "{{baseUrl}}/api/v1/contest/deleteContest/{{contestId}}" }
+				},
+				{
+					"name": "Contest detail",
+					"request": { "method": "GET", "header": [], "url": "{{baseUrl}}/api/v1/contest/viewDetailContest/{{contestId}}" }
+				},
+				{
+					"name": "My contests",
+					"request": {
+						"method": "GET",
+						"header": [{ "key": "Cookie", "value": "token={{token}}" }],
+						"url": "{{baseUrl}}/api/v1/contest/viewAllMyContest"
+					}
+				}
+			]
+		},
+		{
+			"name": "Match",
+			"item": [
+				{
+					"name": "Get problem by match id",
+					"request": { "method": "GET", "header": [], "url": "{{baseUrl}}/api/v1/match/{{matchId}}" }
+				},
+				{
+					"name": "Get match result",
+					"request": { "method": "GET", "header": [], "url": "{{baseUrl}}/api/v1/match/result/{{matchId}}" }
+				},
+				{
+					"name": "Get problem id from match",
+					"request": {
+						"method": "POST",
+						"header": [{ "key": "Content-Type", "value": "application/json" }],
+						"body": { "mode": "raw", "raw": "{\n  \"matchId\": \"{{matchId}}\"\n}" },
+						"url": "{{baseUrl}}/api/v1/match/get-problemId"
+					}
+				}
+			]
+		},
+		{
+			"name": "Rooms",
+			"item": [
+				{
+					"name": "List rooms",
+					"request": { "method": "GET", "header": [], "url": "{{baseUrl}}/api/v1/rooms/" }
+				},
+				{
+					"name": "Create room",
+					"request": {
+						"method": "POST",
+						"header": [{ "key": "Content-Type", "value": "application/json" }],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"maxPlayers\": 4,\n  \"isPrivate\": false,\n  \"password\": \"\",\n  \"username\": \"player1\"\n}"
+						},
+						"url": "{{baseUrl}}/api/v1/rooms/"
+					}
+				},
+				{
+					"name": "Join room",
+					"request": {
+						"method": "POST",
+						"header": [{ "key": "Content-Type", "value": "application/json" }],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"roomId\": \"{{roomIdParam}}\",\n  \"password\": \"\",\n  \"username\": \"player2\"\n}"
+						},
+						"url": "{{baseUrl}}/api/v1/rooms/join"
+					}
+				},
+				{
+					"name": "Leave room",
+					"request": {
+						"method": "DELETE",
+						"header": [{ "key": "Content-Type", "value": "application/json" }],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"roomId\": \"{{roomIdParam}}\",\n  \"username\": \"player2\"\n}"
+						},
+						"url": "{{baseUrl}}/api/v1/rooms/{{roomIdParam}}/leave"
+					}
+				},
+				{
+					"name": "Get room by id",
+					"request": { "method": "GET", "header": [], "url": "{{baseUrl}}/api/v1/rooms/{{roomIdParam}}" }
+				},
+				{
+					"name": "Submit in room",
+					"request": {
+						"method": "POST",
+						"header": [
+							{ "key": "Content-Type", "value": "application/json" },
+							{ "key": "Cookie", "value": "token={{token}}" }
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"languageId\": 71,\n  \"sourceCode\": \"print(1)\",\n  \"problemId\": \"{{problemId}}\",\n  \"roomId\": \"{{roomMongoId}}\",\n  \"roomMatch\": \"socket-room-name\"\n}"
+						},
+						"url": "{{baseUrl}}/api/v1/rooms/submit"
+					}
+				}
+			]
+		},
+		{
+			"name": "Rank",
+			"item": [
+				{
+					"name": "Create default ranks",
+					"request": { "method": "POST", "header": [], "url": "{{baseUrl}}/api/v1/rank/createRanks" }
+				},
+				{
+					"name": "View all ranks",
+					"request": { "method": "GET", "header": [], "url": "{{baseUrl}}/api/v1/rank/viewAllRanks" }
+				}
+			]
+		},
+		{
+			"name": "Algorithm types",
+			"item": [
+				{
+					"name": "View all",
+					"request": { "method": "GET", "header": [], "url": "{{baseUrl}}/api/v1/algorithmTypes/viewalgorithmTypes" }
+				},
+				{
+					"name": "Create batch",
+					"request": {
+						"method": "POST",
+						"header": [{ "key": "Content-Type", "value": "application/json" }],
+						"body": {
+							"mode": "raw",
+							"raw": "[\n  { \"name\": \"Two Pointers\" },\n  { \"name\": \"Dynamic Programming\" }\n]"
+						},
+						"url": "{{baseUrl}}/api/v1/algorithmTypes/createalgorithmTypes"
+					}
+				}
+			]
+		},
+		{
+			"name": "Discussion",
+			"item": [
+				{
+					"name": "Create discussion",
+					"request": {
+						"method": "POST",
+						"header": [
+							{ "key": "Content-Type", "value": "application/json" },
+							{ "key": "Cookie", "value": "token={{token}}" }
+						],
+						"body": { "mode": "raw", "raw": "{\n  \"title\": \"Topic\",\n  \"content\": \"Body text\"\n}" },
+						"url": "{{baseUrl}}/api/v1/discussion/"
+					}
+				},
+				{
+					"name": "Edit discussion",
+					"request": {
+						"method": "PUT",
+						"header": [
+							{ "key": "Content-Type", "value": "application/json" },
+							{ "key": "Cookie", "value": "token={{token}}" }
+						],
+						"body": { "mode": "raw", "raw": "{\n  \"title\": \"Updated\",\n  \"content\": \"...\"\n}" },
+						"url": "{{baseUrl}}/api/v1/discussion/{{discussionId}}"
+					}
+				},
+				{
+					"name": "Get all (paginated query)",
+					"request": { "method": "GET", "header": [], "url": "{{baseUrl}}/api/v1/discussion/?page=1&limit=10&search=" }
+				},
+				{
+					"name": "Delete discussion",
+					"request": {
+						"method": "DELETE",
+						"header": [{ "key": "Cookie", "value": "token={{token}}" }],
+						"url": "{{baseUrl}}/api/v1/discussion/{{discussionId}}"
+					}
+				},
+				{
+					"name": "My discussions",
+					"request": {
+						"method": "GET",
+						"header": [{ "key": "Cookie", "value": "token={{token}}" }],
+						"url": "{{baseUrl}}/api/v1/discussion/me"
+					}
+				},
+				{
+					"name": "Toggle favourite",
+					"request": {
+						"method": "PUT",
+						"header": [{ "key": "Cookie", "value": "token={{token}}" }],
+						"url": "{{baseUrl}}/api/v1/discussion/{{discussionId}}/favourite"
+					}
+				},
+				{
+					"name": "Add comment",
+					"request": {
+						"method": "POST",
+						"header": [
+							{ "key": "Content-Type", "value": "application/json" },
+							{ "key": "Cookie", "value": "token={{token}}" }
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"content\": \"Nice post\",\n  \"discussionId\": \"{{discussionId}}\"\n}"
+						},
+						"url": "{{baseUrl}}/api/v1/discussion/comment"
+					}
+				},
+				{
+					"name": "Get comments by discussion",
+					"request": { "method": "GET", "header": [], "url": "{{baseUrl}}/api/v1/discussion/comments/{{discussionId}}" }
+				},
+				{
+					"name": "Edit comment",
+					"request": {
+						"method": "PUT",
+						"header": [
+							{ "key": "Content-Type", "value": "application/json" },
+							{ "key": "Cookie", "value": "token={{token}}" }
+						],
+						"body": { "mode": "raw", "raw": "{\n  \"content\": \"Updated comment\"\n}" },
+						"url": "{{baseUrl}}/api/v1/discussion/comment/{{commentId}}"
+					}
+				},
+				{
+					"name": "Delete comment",
+					"request": {
+						"method": "DELETE",
+						"header": [{ "key": "Cookie", "value": "token={{token}}" }],
+						"url": "{{baseUrl}}/api/v1/discussion/comment/{{commentId}}"
+					}
+				}
+			]
+		}
+	]
+}

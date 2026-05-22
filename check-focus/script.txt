@@ -1,0 +1,73 @@
+import React, { useRef, useEffect, useState } from "react";
+import Webcam from "react-webcam";
+import axios from "axios";
+
+const App = () => {
+  const webcamRef = useRef(null);
+  const [imageSrc, setImageSrc] = useState("");
+  const [count, setCount] = useState(0);
+
+  // Hàm chụp ảnh và gửi lên server
+  const captureAndSend = async () => {
+    if (!webcamRef.current) return;
+
+    const imageSrcs = webcamRef.current.getScreenshot();
+    setImageSrc(imageSrcs);
+    if (imageSrcs) {
+      try {
+        const blob = await fetch(imageSrcs).then((res) => res.blob());
+        const file = new File([blob], "webcam-image.jpg", {
+          type: "image/jpeg",
+        });
+        const formData = new FormData();
+        formData.append("image", file);
+        const data = await axios.post(
+          "http://127.0.0.1:5000/detect",
+          formData,
+          {}
+        );
+        console.log(data.data);
+        if (data.data.status === "Closed") {
+          setCount((pre) => pre + 1);
+        } else {
+          setCount((pre) => pre - 1);
+        }
+        console.log(count);
+        if (count > 30) {
+          const speak = await new SpeechSynthesisUtterance("warning");
+          window.speechSynthesis.speak(speak);
+        }
+      } catch (error) {
+        console.error("Error sending image:", error);
+      }
+    }
+  };
+
+  useEffect(() => {
+    console.log(count);
+  }, [count]);
+
+  useEffect(() => {
+    // Chụp ảnh và gửi mỗi giây
+    const interval = setInterval(() => {
+      captureAndSend();
+    }, 500);
+
+    return () => clearInterval(interval); // Dọn dẹp interval khi component bị unmount
+  }, []);
+
+  return (
+    <div>
+      {/* Webcam được ẩn */}
+      <img src={imageSrc} />
+      <Webcam
+        audio={false}
+        ref={webcamRef}
+        screenshotFormat="image/jpeg"
+        // style={{ display: "none" }} // Ẩn webcam
+      />
+    </div>
+  );
+};
+
+export default App;
